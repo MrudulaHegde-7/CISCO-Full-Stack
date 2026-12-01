@@ -1,0 +1,85 @@
+:root {
+  font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+  color: #23332d;
+  background: #edf2ed;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #edf2ed;
+  background-image:
+    linear-gradient(rgba(35, 51, 45, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(35, 51, 45, 0.025) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+#root {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 0 40px;
+}
+
+h1,
+h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  color: #1d352b;
+}
+
+h1 {
+  font-size: 42px;
+  line-height: 1.1;
+  margin: 0 0 24px;
+}
+
+h2 {
+  font-size: 64px;
+  line-height: 1;
+  margin: 0 0 30px;
+}
+
+p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(201, 97, 70, 0.35);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  #root {
+    padding: 0 18px;
+  }
+
+  h1 {
+    font-size: 34px;
+  }
+
+  h2 {
+    font-size: 54px;
+  }
+}
