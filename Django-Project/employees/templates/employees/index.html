@@ -1,0 +1,69 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Employee Directory</title>
+  <link rel="stylesheet" href="{% static 'employees/styles.css' %}">
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script defer src="{% static 'employees/app.js' %}"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="People home"><span class="brand-mark"><i data-lucide="users-round"></i></span> People<span class="brand-divider">/</span><span class="brand-section">Directory</span></a>
+    <a class="api-link" href="/swagger/">API docs <i data-lucide="arrow-up-right"></i></a>
+  </header>
+  <main>
+    <section class="page-heading">
+      <div><p class="eyebrow">TEAM MANAGEMENT</p><h1>Employee directory</h1></div>
+      <button id="add-button" class="primary"><i data-lucide="plus"></i> Add employee</button>
+    </section>
+    <section class="summary" aria-label="Employee statistics">
+      <div><span>Total employees</span><strong id="total-count">0</strong></div>
+      <div><span>Designations</span><strong id="role-count">0</strong></div>
+      <div><span>Total salary</span><strong id="salary-total">0.00</strong></div>
+      <span class="storage-label"><span class="status-dot"></span> In memory</span>
+    </section>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <section class="directory" aria-label="Employee records">
+      <div class="toolbar">
+        <label class="search"><i data-lucide="search"></i><input id="search" type="search" placeholder="Search name, ID or designation" aria-label="Search employees"></label>
+        <div class="toolbar-options">
+          <select id="designation-filter" aria-label="Filter designation"><option value="">All designations</option></select>
+          <select id="sort" aria-label="Sort employees"><option value="id">ID ascending</option><option value="name">Name A-Z</option><option value="salary">Salary descending</option></select>
+          <button id="refresh-button" class="icon-button" title="Refresh employees" aria-label="Refresh employees"><i data-lucide="refresh-cw"></i></button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>ID</th><th>Employee</th><th>Age</th><th>Designation</th><th class="number">Salary</th><th class="actions-heading">Actions</th></tr></thead>
+          <tbody id="employee-rows"></tbody>
+        </table>
+      </div>
+      <div id="empty-state" class="empty-state" hidden><i data-lucide="users-round"></i><h2 id="empty-title">No employees yet</h2></div>
+      <footer class="table-footer"><span id="visible-count">Loading employees...</span><span>EMPLOYEE RECORDS</span></footer>
+    </section>
+  </main>
+  <dialog id="employee-dialog" aria-labelledby="form-title">
+    <form id="employee-form">
+      <div class="dialog-heading"><h2 id="form-title">Add employee</h2><button type="button" class="icon-button close-dialog" title="Close" aria-label="Close employee form"><i data-lucide="x"></i></button></div>
+      <div class="form-grid">
+        <label>Employee ID<input name="id" type="number" min="1" max="9007199254740991" step="1" required></label>
+        <label>Age<input name="age" type="number" min="0" max="9007199254740991" step="1" required></label>
+        <label class="full-width">Full name<input name="name" maxlength="200" required></label>
+        <label class="full-width">Designation<input name="designation" maxlength="200" required></label>
+        <label class="full-width">Salary<input name="salary" type="number" min="0" step="any" required></label>
+      </div>
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-footer"><button type="button" class="secondary close-dialog">Cancel</button><button id="save-button" type="submit" class="primary"><i data-lucide="check"></i><span>Save employee</span></button></div>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <div class="dialog-heading"><h2 id="delete-title">Delete employee?</h2><button type="button" class="icon-button cancel-delete" title="Close" aria-label="Close delete confirmation"><i data-lucide="x"></i></button></div>
+    <p id="delete-description"></p>
+    <p id="delete-error" class="form-error" role="alert" hidden></p>
+    <div class="dialog-footer"><button class="secondary cancel-delete">Cancel</button><button id="confirm-delete" class="danger"><i data-lucide="trash-2"></i> Delete employee</button></div>
+  </dialog>
+</body>
+</html>
