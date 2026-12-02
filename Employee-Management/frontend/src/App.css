@@ -1,0 +1,149 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f6fa;
+    color: #333;
+}
+
+/* Navbar */
+.navbar {
+    background-color: #263b5e;
+    color: white;
+    padding: 18px 40px;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+/* Home Page */
+.home-container {
+    text-align: center;
+    margin-top: 150px;
+}
+
+.home-container h1 {
+    margin-bottom: 15px;
+    color: #263b5e;
+}
+
+.home-container p {
+    color: #666;
+    margin-bottom: 25px;
+}
+
+/* Display Page */
+.display-container {
+    width: 85%;
+    max-width: 1000px;
+    margin: 50px auto;
+}
+
+.display-container h1 {
+    color: #263b5e;
+    margin-bottom: 25px;
+}
+
+/* Search Sections */
+.search-grid {
+    display: flex;
+    gap: 25px;
+    margin-bottom: 30px;
+}
+
+.search-card {
+    background: white;
+    padding: 25px;
+    flex: 1;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+.search-card h2 {
+    font-size: 19px;
+    margin-bottom: 20px;
+}
+
+/* Input */
+.search-input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin-bottom: 15px;
+    outline: none;
+}
+
+.search-input:focus {
+    border-color: #263b5e;
+}
+
+/* Buttons */
+button {
+    background-color: #263b5e;
+    color: white;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #3d5a85;
+}
+
+/* Employee Results */
+.results-card {
+    background: white;
+    padding: 25px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-top: 25px;
+    overflow-x: auto;
+}
+
+.results-card h2 {
+    margin-bottom: 20px;
+}
+
+.employee-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.employee-table th,
+.employee-table td {
+    padding: 13px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.employee-table th {
+    background-color: #edf0f5;
+    color: #263b5e;
+}
+
+.employee-table tr:hover {
+    background-color: #f5f6fa;
+}
+
+/* Error */
+.error-message {
+    color: red;
+    margin-top: 15px;
+}
+
+/* Mobile */
+@media (max-width: 650px) {
+    .search-grid {
+        flex-direction: column;
+    }
+
+    .display-container {
+        width: 95%;
+    }
+}
