@@ -4,3 +4,12 @@ NetPulse/logs/
 NetPulse/.pytest_cache/
 NetPulse/**/__pycache__/
 NetPulse/**/*.py[cod]
+NetPulse/backups/
+NetPulse/evidence/
+NetPulse/frontend/node_modules/
+NetPulse/frontend/dist/
+NetPulse/.env
+NetPulse/.env.*
+NetPulse/frontend/.env
+NetPulse/frontend/.env.*
+NetPulse/NetPulse_HandsOn07_Source.zip

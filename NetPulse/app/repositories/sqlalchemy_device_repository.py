@@ -1,10 +1,16 @@
 from datetime import timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import AlertRow, DeviceRow
-from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceStatus
+from app.models import (
+    AlertResponse,
+    DeviceCreate,
+    DeviceResponse,
+    DeviceStatus,
+    DeviceType,
+)
 
 
 class SQLAlchemyDeviceRepository:
@@ -17,8 +23,34 @@ class SQLAlchemyDeviceRepository:
         self.session.flush()
         return self._device_response(row)
 
-    def list_devices(self) -> list[DeviceResponse]:
-        rows = self.session.scalars(select(DeviceRow)).all()
+    def list_devices(
+        self,
+        status: DeviceStatus | None = None,
+        device_type: DeviceType | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> list[DeviceResponse]:
+        statement = select(DeviceRow)
+        if status is not None:
+            statement = statement.where(DeviceRow.status == status)
+        if device_type is not None:
+            statement = statement.where(DeviceRow.device_type == device_type)
+        if search and search.strip():
+            term = f"%{search.strip()}%"
+            statement = statement.where(
+                or_(
+                    DeviceRow.device_id.ilike(term),
+                    DeviceRow.name.ilike(term),
+                    DeviceRow.ip_address.ilike(term),
+                )
+            )
+        statement = statement.order_by(DeviceRow.device_id)
+        if limit is not None or offset is not None:
+            statement = statement.offset(offset or 0)
+        if limit is not None:
+            statement = statement.limit(limit)
+        rows = self.session.scalars(statement).all()
         return [self._device_response(row) for row in rows]
 
     def get_device(self, device_id: str) -> DeviceResponse | None:

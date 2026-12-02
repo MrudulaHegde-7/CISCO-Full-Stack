@@ -10,10 +10,12 @@ from app.models import (
     DeviceResponse,
     DeviceStatus,
     DeviceSummary,
+    DeviceType,
 )
 from app.repositories.contracts import DeviceRepository
 
 logger = structlog.get_logger("netpulse.services.device_service")
+DEFAULT_PAGE_SIZE = 20
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -38,8 +40,25 @@ class DeviceService:
         )
         return saved_device
 
-    def list(self) -> list[DeviceResponse]:
-        return self.repository.list_devices()
+    def list(
+        self,
+        status: DeviceStatus | None = None,
+        device_type: DeviceType | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> list[DeviceResponse]:
+        if offset is not None and limit is None:
+            limit = DEFAULT_PAGE_SIZE
+        if limit is not None and offset is None:
+            offset = 0
+        return self.repository.list_devices(
+            status=status,
+            device_type=device_type,
+            search=search,
+            limit=limit,
+            offset=offset,
+        )
 
     def get_device_summary(self) -> DeviceSummary:
         devices = self.repository.list_devices()

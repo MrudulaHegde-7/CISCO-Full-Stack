@@ -1,5 +1,6 @@
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.db.database import get_session
+from app.db.models import AlertRow
 from app.logging_config import configure_logging
 from app.main import create_app
 from app.repositories.sqlalchemy_device_repository import SQLAlchemyDeviceRepository
@@ -87,6 +89,95 @@ def test_api_preserves_create_read_update_errors_and_validation(
     ).status_code == 422
 
 
+def test_registration_required_fields_and_default_status(client: TestClient) -> None:
+    payload = device_payload("RTR-DEFAULT")
+    del payload["status"]
+    created = client.post("/devices", json=payload, headers={"X-Request-ID": "create-check"})
+    assert created.status_code == 201
+    assert created.json()["status"] == "online"
+    assert created.headers["x-request-id"] == "create-check"
+    assert client.post("/devices", json=payload).status_code == 409
+
+    for field, value in (("device_id", ""), ("name", ""), ("device_type", "firewall")):
+        invalid = {**device_payload("INVALID"), field: value}
+        assert client.post("/devices", json=invalid).status_code == 422
+
+
+def test_list_devices_filters_sorts_and_preserves_request_id(
+    client: TestClient,
+) -> None:
+    devices = [
+        {
+            **device_payload("SW-003"),
+            "name": "Cisco Edge Switch",
+            "device_type": "switch",
+            "ip_address": "10.20.0.3",
+            "status": "online",
+        },
+        {
+            **device_payload("RTR-002"),
+            "name": "Branch Router",
+            "ip_address": "192.168.10.2",
+            "status": "offline",
+        },
+        {
+            **device_payload("RTR-001"),
+            "name": "Cisco Core Router",
+            "ip_address": "192.168.10.1",
+            "status": "online",
+        },
+    ]
+    for device in devices:
+        assert client.post("/devices", json=device).status_code == 201
+
+    all_devices = client.get(
+        "/devices", headers={"X-Request-ID": "lab-list-101"}
+    )
+    assert all_devices.status_code == 200
+    assert all_devices.headers["x-request-id"] == "lab-list-101"
+    assert [device["device_id"] for device in all_devices.json()] == [
+        "RTR-001", "RTR-002", "SW-003"
+    ]
+    assert [device["device_id"] for device in client.get(
+        "/devices?status=offline"
+    ).json()] == ["RTR-002"]
+    assert [device["device_id"] for device in client.get(
+        "/devices?device_type=switch"
+    ).json()] == ["SW-003"]
+    assert [device["device_id"] for device in client.get(
+        "/devices?search=Cisco"
+    ).json()] == ["RTR-001", "SW-003"]
+    assert [device["device_id"] for device in client.get(
+        "/devices?search=Cisco&status=online&device_type=router"
+    ).json()] == ["RTR-001"]
+    assert client.get("/devices?search=NoSuchDevice").json() == []
+
+
+def test_list_devices_paginates_only_when_requested_and_validates_bounds(
+    client: TestClient,
+) -> None:
+    for index in reversed(range(25)):
+        payload = device_payload(f"DEV-{index:03d}")
+        payload["name"] = f"Device {index:03d}"
+        assert client.post("/devices", json=payload).status_code == 201
+
+    all_devices = client.get("/devices").json()
+    assert len(all_devices) == 25
+    assert all_devices[0]["device_id"] == "DEV-000"
+
+    page = client.get("/devices?limit=5&offset=5").json()
+    assert [device["device_id"] for device in page] == [
+        "DEV-005", "DEV-006", "DEV-007", "DEV-008", "DEV-009"
+    ]
+
+    default_page = client.get("/devices?offset=5").json()
+    assert len(default_page) == 20
+    assert default_page[0]["device_id"] == "DEV-005"
+
+    for query in ("limit=0", "limit=101", "offset=-1"):
+        assert client.get(f"/devices?{query}").status_code == 422
+
+
 def test_data_persists_across_app_restarts(tmp_path) -> None:
     database_url = f"sqlite:///{tmp_path / 'restart.db'}"
     with _client_for_database(database_url) as first_client:
@@ -95,6 +186,52 @@ def test_data_persists_across_app_restarts(tmp_path) -> None:
     with _client_for_database(database_url) as restarted_client:
         response = restarted_client.get("/devices/RTR-101")
         assert response.json()["device_id"] == "RTR-101"
+
+
+def test_analytics_empty_and_with_repeated_alerts(client: TestClient) -> None:
+    empty = client.get("/analytics/devices", headers={"X-Request-ID": "analytics-check"})
+    assert empty.status_code == 200
+    assert empty.headers["x-request-id"] == "analytics-check"
+    assert empty.json() == {
+        "total_devices": 0, "online_devices": 0, "offline_devices": 0,
+        "by_type": [], "total_alerts": 0, "alerts_per_device": [],
+        "repeated_alert_devices": [], "latest_alerts": [],
+    }
+
+    assert client.post("/devices", json=device_payload("RTR-ONE")).status_code == 201
+    assert client.post("/devices", json={**device_payload("SW-TWO"), "device_type": "switch"}).status_code == 201
+    for status in ("offline", "online", "offline"):
+        assert client.patch("/devices/RTR-ONE/status", json={"status": status}).status_code == 200
+
+    analytics = client.get("/analytics/devices").json()
+    assert (analytics["total_devices"], analytics["online_devices"], analytics["offline_devices"]) == (2, 1, 1)
+    assert analytics["by_type"] == [
+        {"device_type": "router", "online": 0, "offline": 1},
+        {"device_type": "switch", "online": 1, "offline": 0},
+    ]
+    assert analytics["total_alerts"] == 2
+    assert [(item["device_id"], item["alert_count"]) for item in analytics["alerts_per_device"]] == [("RTR-ONE", 2), ("SW-TWO", 0)]
+    assert [(item["device_id"], item["alert_count"]) for item in analytics["repeated_alert_devices"]] == [("RTR-ONE", 2)]
+    assert len(analytics["latest_alerts"]) == 2
+    assert analytics["latest_alerts"][0]["id"] > analytics["latest_alerts"][1]["id"]
+    assert all(item["name"] == "Branch Router" for item in analytics["latest_alerts"])
+
+
+def test_analytics_latest_alerts_are_limited_and_ties_are_ordered(client: TestClient) -> None:
+    assert client.post("/devices", json=device_payload("RTR-ONE")).status_code == 201
+    timestamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    with client.app.state.session_factory() as session:
+        session.add_all([
+            AlertRow(device_id="RTR-ONE", message=f"Alert {index}", timestamp=timestamp)
+            for index in range(11)
+        ])
+        session.add(AlertRow(device_id="missing", message="Unmatched alert", timestamp=timestamp))
+        session.commit()
+
+    analytics = client.get("/analytics/devices").json()
+    assert analytics["total_alerts"] == 12
+    assert analytics["alerts_per_device"][0]["alert_count"] == 11
+    assert [alert["id"] for alert in analytics["latest_alerts"]] == list(range(11, 1, -1))
 
 
 def test_offline_transition_persists_exactly_one_alert_and_probe_is_read_only(
@@ -322,7 +459,10 @@ def test_unexpected_error_is_safely_logged_and_correlated(
     database_url = f"sqlite:///{tmp_path / 'error.db'}"
     log_file = tmp_path / "error.jsonl"
 
-    def fail_list_devices(repository: SQLAlchemyDeviceRepository):
+    def fail_list_devices(
+        repository: SQLAlchemyDeviceRepository,
+        **filters: object,
+    ):
         raise RuntimeError("secret-value-must-not-be-logged")
 
     monkeypatch.setattr(
