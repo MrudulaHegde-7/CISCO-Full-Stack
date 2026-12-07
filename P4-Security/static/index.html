@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peopledesk | Employee management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <style>.field-hint,.field-error{margin:-12px 0 18px;font-size:11px;line-height:1.5}.field-hint{color:#75817b}.field-error{color:#ad493e}.confirm-group{display:flex;flex-direction:column}input.is-invalid{border-color:#ad493e}input.is-valid{border-color:#6f9c7d}</style>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div id="auth-view" class="auth-layout">
+    <aside class="auth-aside">
+      <a class="brand brand-light" href="/"><span class="brand-mark">p</span> peopledesk<span class="brand-dot">.</span></a>
+      <div class="aside-content"><span class="eyebrow light-eyebrow">A BETTER WAY TO WORK</span><h1>Good teams start with great people.</h1><p>A little more organized. A lot more human.</p></div>
+      <div class="aside-footer"><span>PEOPLE OPERATIONS</span><span>01 / 01</span></div>
+    </aside>
+    <main class="auth-main">
+      <div class="auth-top">EMPLOYEE MANAGEMENT <span> / </span> SECURE ACCESS</div>
+      <div class="auth-box">
+        <div class="small-mark">p</div>
+        <p class="eyebrow">WELCOME TO PEOPLEDESK</p>
+        <h2 id="auth-title">Welcome back</h2>
+        <p class="muted" id="auth-description">Sign in to manage your employee directory.</p>
+        <form id="auth-form" novalidate>
+          <label for="username">Username</label><input id="username" name="username" autocomplete="username" maxlength="50" placeholder="Enter your username" required aria-describedby="username-hint username-error">
+          <p id="username-hint" class="field-hint" hidden>3-50 characters; start with a letter or number, include a letter, and use only letters, numbers, . _ or -.</p>
+          <p id="username-error" class="field-error" aria-live="polite" hidden></p>
+          <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Enter your password" required aria-describedby="password-hint password-error">
+          <p id="password-hint" class="field-hint" hidden>8-128 characters, with uppercase and lowercase letters, a number, and a symbol. No spaces.</p>
+          <p id="password-error" class="field-error" aria-live="polite" hidden></p>
+          <div id="confirm-password-group" class="confirm-group" hidden><label for="confirm-password">Confirm password</label><input id="confirm-password" type="password" autocomplete="new-password" maxlength="128" placeholder="Repeat your password" aria-describedby="confirm-password-error"><p id="confirm-password-error" class="field-error" aria-live="polite" hidden></p></div>
+          <p id="auth-error" class="message error" role="alert" hidden></p>
+          <button type="submit" class="primary wide" id="auth-submit">Sign in <span aria-hidden="true">&rarr;</span></button>
+        </form>
+        <p class="auth-switch"><span id="switch-copy">New to Peopledesk?</span> <button class="text-button" id="auth-switch" type="button">Create an account</button></p>
+      </div>
+      <p class="auth-bottom">A little more clarity for your day.</p>
+    </main>
+  </div>
+  <div id="app-view" class="app-layout" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark">p</span> peopledesk<span class="brand-dot">.</span></a>
+      <div class="nav-label">WORKSPACE</div><div class="nav-active"><i data-lucide="users-round"></i> People <span class="nav-count" id="nav-count">0</span></div>
+      <div class="sidebar-bottom"><div class="avatar" id="user-avatar">U</div><div class="user-info"><strong id="current-user"></strong><span>Account</span></div><button id="logout" class="icon-button" title="Sign out" aria-label="Sign out"><i data-lucide="log-out"></i></button></div>
+    </aside>
+    <main class="workspace">
+      <header class="topbar"><div><span class="muted">Workspace</span><span class="crumb">/</span><strong>People</strong></div><div class="topbar-right"><span class="status-dot"></span> Employee directory</div></header>
+      <section class="content">
+        <div class="page-heading"><div><p class="eyebrow">YOUR WORKSPACE <span class="eyebrow-line"></span> PEOPLE</p><h1>People directory<span class="heading-dot">.</span></h1><p class="muted">All your people, in one place.</p></div><button class="primary" id="add-employee"><i data-lucide="plus"></i> Add employee</button></div>
+        <div class="summary"><div class="summary-icon"><i data-lucide="users-round"></i></div><div><span>Total employees</span><strong id="employee-count">0</strong></div><span class="summary-caption">YOUR DIRECTORY</span></div>
+        <div class="directory-heading"><div><h2>All employees <span id="directory-count">0</span></h2><p class="muted">Manage your team's details and departments.</p></div><label class="search"><i data-lucide="search"></i><input id="search" placeholder="Search people" aria-label="Search people"></label></div>
+        <p id="app-error" class="message error" role="alert" hidden></p>
+        <div class="table-wrap"><table><thead><tr><th>EMPLOYEE</th><th>EMAIL ADDRESS</th><th>DEPARTMENT</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="employee-list"></tbody></table><div id="empty-state" class="empty-state" hidden><i data-lucide="users-round"></i><strong>No people found</strong><span>Your directory is ready for its first addition.</span></div></div>
+        <footer class="workspace-footer"><span>PEOPLEDESK / PEOPLE</span><span>MADE FOR BETTER WORKDAYS</span></footer>
+      </section>
+    </main>
+  </div>
+  <dialog id="employee-dialog"><form id="employee-form" novalidate><div class="dialog-heading"><div><p class="eyebrow">PEOPLE DIRECTORY</p><h2 id="dialog-title">Add employee</h2></div><button type="button" class="icon-button" id="close-dialog" title="Close" aria-label="Close"><i data-lucide="x"></i></button></div><label for="employee-name">Full name</label><input id="employee-name" maxlength="100" required aria-describedby="employee-name-error"><p id="employee-name-error" class="field-error" aria-live="polite" hidden></p><label for="employee-email">Email address</label><input id="employee-email" type="email" maxlength="254" required aria-describedby="employee-email-error"><p id="employee-email-error" class="field-error" aria-live="polite" hidden></p><label for="employee-department">Department</label><input id="employee-department" maxlength="100" required aria-describedby="employee-department-error"><p id="employee-department-error" class="field-error" aria-live="polite" hidden></p><p id="form-error" class="message error" role="alert" hidden></p><div class="dialog-actions"><button type="button" class="secondary" id="cancel-dialog">Cancel</button><button type="submit" class="primary">Save employee</button></div></form></dialog>
+</body>
+</html>
