@@ -12,6 +12,39 @@ python -m pytest -q
 
 Open http://127.0.0.1:8000/docs for the API documentation.
 
+## Hands-on 2: Python Backend Fundamentals
+
+This is the in-memory stage of the capstone. It introduces the `DeviceRepository` protocol, `DeviceService`, device summaries, centralized 404/409 errors, and the simulated asynchronous probe. In this stage, data resets when the process restarts; the current application has since advanced to persistent SQLite storage in Hands-on 3.
+
+The original API workflow uses `POST /devices`, `GET /devices`, `GET /devices/{device_id}`, `PATCH /devices/{device_id}/status`, `GET /devices/summary`, `GET /devices/{device_id}/probe`, `GET /alerts`, and `GET /health`. A device changing from online to offline creates one alert; repeating the offline update does not create another. The probe is simulated and does not change device state.
+
+Run the tests from this directory with `python -m pytest -q`. The historical in-memory implementation should be tested with fresh repositories; current database-backed tests use isolated temporary SQLite files.
+
+## Hands-on 3: Database Integration and Python Runtime
+
+The current application replaces the in-memory repository with a SQLAlchemy repository backed by `netpulse.db`. The existing repository contract, service rules, response schemas, and API error behavior remain in place. Request-scoped `get_session()` commits successful work, rolls back failures, and closes the session. A status transition and its offline alert are persisted in the same transaction.
+
+The app creates missing tables on startup and keeps data across restarts. Do not delete `netpulse.db` to reset the walkthrough unless its contents are disposable. Database tests use temporary SQLite files, so they do not mutate the running application's records.
+
+Verify persistence and behavior with `python -m pytest -q`, then use `/docs` to register a fresh device, retrieve it, update it to offline, and check `/alerts` for exactly one alert. `GET /devices/{device_id}/probe` remains simulated and non-mutating. The isolated CRUD example, `python -m examples.sqlite_crud_demo`, demonstrates deletion using a temporary database; the public API has no DELETE endpoint.
+
+Uvicorn serves the FastAPI ASGI application. ASGI supports async endpoints such as the simulated probe. Database routes use synchronous SQLAlchemy sessions and synchronous route handlers, so FastAPI can run those database operations in its thread pool instead of blocking the async event loop. This differs from the older synchronous WSGI request model.
+
+## Hands-on 4: Structured Logging and Request Tracing
+
+NetPulse emits one JSON object per application event to `logs/netpulse.jsonl`; Uvicorn startup and access output remain plain text. INFO events record successful workflow activity, WARNING events record handled 404/409 domain errors, and ERROR events record unexpected failures with a stack trace. Request completion records include the method, route path, status code, duration, and request ID.
+
+Each request accepts a validated `X-Request-ID` containing 1–64 letters, digits, underscores, or hyphens, or receives a generated ID. The same ID is returned in the response header and included in request-scoped events. `request_id` correlates one HTTP request; `device_id` identifies the affected inventory record. Do not log request bodies, credentials, personal data, or whole exception messages. The redaction processor masks exact top-level fields named `password`, `token`, `api_key`, `authorization`, and `secret` (case-insensitive); it is a last-resort safety net, not permission to log sensitive data.
+
+Try a request with an explicit ID and inspect its response header and JSON log events:
+
+```bash
+curl -i http://127.0.0.1:8000/devices/RTR-201 \
+	-H "X-Request-ID: lab-trace-201"
+```
+
+For a status transition, use a fresh device ID and send `PATCH /devices/{device_id}/status` with `{"status":"offline"}` and the same request ID. Confirm that `device_status_changed`, `offline_alert_created`, and `request_completed` share the ID, and that repeating the offline update creates no second alert. Run `python -m pytest -q` to verify middleware, redaction, and business behavior against isolated test data.
+
 ## Hands-on 5
 
 `GET /devices` accepts optional `status`, `device_type`, `search`, `limit`, and `offset` query parameters. Search matches device IDs, names, and IP addresses. Results are ordered by `device_id`; without pagination parameters, all matches are returned. `limit` must be between 1 and 100. Supplying `offset` without `limit` uses the default page size of 20.
